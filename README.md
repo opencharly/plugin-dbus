@@ -57,7 +57,7 @@ Then author the verb in a plan:
   `#DbusInput`), `params/cue_types_gen.go`, `methods_test.go`,
   `cmd/serve/main.go`.
 - `charly.yml` — the root project manifest (`discover: candy`).
-- `.github/workflows/tag-on-merge.yml` — CalVer tag + `CHANGELOG/` on merge.
+- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 
 ## Related
 
