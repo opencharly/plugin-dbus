@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/opencharly/sdk"
+	"github.com/opencharly/spec/shellquote"
 	"github.com/opencharly/spec/spec"
 )
 
@@ -49,7 +50,7 @@ func TestGvariantArg(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error for %q: %v", tc.input, err)
 			}
-			if want := spec.ShellQuote(tc.want); got != want {
+			if want := shellquote.ShellQuote(tc.want); got != want {
 				t.Errorf("gvariantArg(%q) = %q, want %q", tc.input, got, want)
 			}
 		})
@@ -63,7 +64,7 @@ func TestGvariantArgsMultiple(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := []string{spec.ShellQuote(`"charly"`), spec.ShellQuote("@u 0"), spec.ShellQuote(`"title"`), spec.ShellQuote("@i -1")}
+	want := []string{shellquote.ShellQuote(`"charly"`), shellquote.ShellQuote("@u 0"), shellquote.ShellQuote(`"title"`), shellquote.ShellQuote("@i -1")}
 	if len(got) != len(want) {
 		t.Fatalf("expected %d tokens, got %d", len(want), len(got))
 	}
