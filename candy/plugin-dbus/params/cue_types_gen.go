@@ -15,11 +15,10 @@ package params
 //     base (base ++ plugin) and validates every authored `dbus` step's
 //     plugin_input against #DbusInput.
 //
-// Every dbus-EXCLUSIVE field lives here (they left core #Op in the
-// schema-compaction cutover): the verb `method` enum (the former core #DbusMethod)
-// plus dest/path/member/arg/text. `member` is the D-Bus MEMBER (the fully-qualified
-// interface.Method name a `call` invokes) — RENAMED from the former shared `method`
-// #Op modifier, so it cannot collide with the input's verb-method key. The step's
+// Every dbus-EXCLUSIVE field lives here, not on core #Op: the verb `method`
+// enum plus dest/path/member/arg/text. `member` is the D-Bus MEMBER (the
+// fully-qualified interface.Method name a `call` invokes), kept distinct from
+// the input's verb-method key, so it cannot collide with it. The step's
 // shared modifiers stay on #Op, read off the marshalled step Op: the
 // exit_status/stdout/stderr matchers (sdk.VerbVerdict) and `description` (the
 // step's report label, doubling as the notify body).
@@ -28,7 +27,7 @@ package params
 // the SDK's serve-side check) AND splices onto the base (base ++ plugin is a
 // def-name collision check, not a base-reference resolver).
 type DbusInput struct {
-	// method — the dbus verb method (the former core #DbusMethod enum).
+	// method — the dbus verb method.
 	Method string `yaml:"method,omitempty" json:"method"`
 
 	// dest — the D-Bus destination (bus name), e.g. org.freedesktop.Notifications.
@@ -38,8 +37,7 @@ type DbusInput struct {
 	Path string `yaml:"path,omitempty" json:"path,omitempty"`
 
 	// member — the D-Bus member: the fully-qualified interface.Method a `call`
-	// invokes (e.g. org.freedesktop.Notifications.GetCapabilities). Formerly the
-	// shared `method` #Op modifier; renamed to proper D-Bus terminology.
+	// invokes (e.g. org.freedesktop.Notifications.GetCapabilities).
 	Member string `yaml:"member,omitempty" json:"member,omitempty"`
 
 	// arg — typed `type:value` call arguments (string/uint32/int32/int64/uint64/

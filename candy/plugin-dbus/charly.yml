@@ -7,12 +7,12 @@ plugin-dbus:
             charly plugin SDK (github.com/opencharly/sdk). charly's loader fetches this candy's repo,
             go-builds the provider binary on the HOST, and serves it OUT-OF-PROCESS via
             LocalTransport — so the D-Bus driver lives HERE, out of charly's core check
-            surface. STRUCTURAL externalization, NOT a dep-shed: godbus stays in charly's core
+            surface. godbus stays in charly's core
             for the Secret Service / GPG secrets — the verb drives the venue's session bus
             with gdbus, never godbus. The dbus-exclusive fields live in the plugin's OWN
-            #DbusInput (schema/dbus.cue): the verb `method` enum (the former core #DbusMethod)
+            #DbusInput (schema/dbus.cue): the verb `method` enum
             plus dest/path/member/arg/text — `member` is the D-Bus interface.Method a `call`
-            invokes (renamed from the former shared `method` #Op modifier); the plugin decodes
+            invokes; the plugin decodes
             them from the step's desugared plugin_input, and only the genuinely shared step
             modifiers (matchers, description) still ride core #Op. It dispatches through the
             provider registry exactly like a built-in (ResolveVerb → grpcProvider →
