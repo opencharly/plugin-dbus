@@ -56,7 +56,7 @@ Then author the verb in a plan:
   `methods.go` (the gdbus dispatch), `schema/dbus.cue` (the self-contained
   `#DbusInput`), `params/cue_types_gen.go`, `methods_test.go`,
   `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`).
+- `charly.yml` — the root project manifest (`discover: candy`, `plugin:`).
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 
 ## Related

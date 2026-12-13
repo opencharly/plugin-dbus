@@ -3,8 +3,8 @@
 Standalone out-of-tree plugin repo serving the `dbus` live-container check verb
 (`verb:dbus`, EXEC-based). The plugin is a Go module at `candy/plugin-dbus/`
 (module path `github.com/opencharly/plugin-dbus/candy/plugin-dbus`); the root
-`charly.yml` only declares `discover: candy` so the repo is a project and its
-candy is scanned.
+`charly.yml` declares `discover: candy`, so the repo is a project and
+its candy is scanned, and in `plugin:` the plugins its documents use.
 
 Canonical files:
 
@@ -16,7 +16,7 @@ Canonical files:
   notify).
 - `candy/plugin-dbus/schema/dbus.cue` — the self-contained `#DbusInput` (single
   source for `params/cue_types_gen.go`).
-- `charly.yml` — the root project manifest (`discover: candy`).
+- `charly.yml` — the root project manifest (`discover: candy`, `plugin:`).
 - `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
 - `README.md` — user overview only; never agent guidance.
 
