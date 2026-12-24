@@ -1,69 +1,66 @@
 # plugin-dbus
 
-The `dbus:` check verb for OpenCharly — interact with D-Bus services inside a
-running deployment (list, call, introspect, notify), served out-of-process
-(`verb:dbus`).
-
-The plugin is a standalone Go module the charly loader host-builds and serves
-over go-plugin gRPC, so the D-Bus driver lives here, out of charly's core check
-surface. It is **EXEC-based**: the host attaches its live deploy executor over
-the reverse channel and this plugin dials back through the SDK to run `gdbus`
-against the venue's session bus — it owns no podman/SSH machinery and no
-`godbus`.
+The `dbus` check verb: observes a D-Bus bus of the place the check runs in. It reports the names on the
+bus, or one property of a service. Core compares what it saw with what the check expects.
 
 ## What it provides
 
-| Capability | Surface |
+- `verb:dbus` — takes one of two operations:
+
+| Operation | What the check sees |
 |---|---|
-| `verb:dbus` | the declarative `dbus:` check step |
+| `name` without a `name` | the names on the bus in `stdout`, one per line |
+| `name` with a `name` | exit status 0 when a program owns that name, 1 when none does |
+| `property` | the value of the property in `stdout` |
 
-## The verb
+Both take `bus`: `session`, the default, or `system`. A check that names no `exit_status` expects 0.
 
-| Method | Fields | Meaning |
-|---|---|---|
-| `list` | — | list the registered D-Bus service names |
-| `call` | `dest`, `path`, `member` | invoke a method on a bus name |
-| `introspect` | `dest`, `path` | dump the introspection XML for an object |
-| `notify` | `text` | send a desktop notification |
+## Use it
 
-`member` is the fully-qualified `interface.Method` a `call` invokes (renamed from
-the former shared `method` step modifier). Typed `arg` values
-(`type:value` — string/uint32/int32/int64/uint64/boolean/double) are converted to
-GVariant text for `gdbus`. All the dbus-exclusive fields live in the plugin's own
-`#DbusInput` (`schema/dbus.cue`); only the shared matchers (`exit_status`,
-`stdout`, `stderr`) and `description` ride the base step op.
-
-## How to use it
-
-Compose the plugin candy in a box or check bed's `candy:` list:
+The verb is built into charly, so a check in a candy or a deployment names only the operation:
 
 ```yaml
-- '@github.com/opencharly/plugin-dbus/candy/plugin-dbus:<tag>'
+- check: a program shows desktop notifications
+  dbus: {name: {name: org.freedesktop.Notifications}}
+  retry: {until: 30s}
+
+- check: no screen saver holds the session
+  dbus: {name: {name: org.freedesktop.ScreenSaver}}
+  exit_status: 1
+  stderr: {contains: no program owns}
+
+- check: the bus lists the panel
+  dbus: {name: {}}
+  stdout: {contains: org.kde.plasmashell}
+
+- check: the power key does nothing
+  dbus:
+    property:
+      bus: system
+      service: org.freedesktop.login1
+      path: /org/freedesktop/login1
+      interface: org.freedesktop.login1.Manager
+      name: HandlePowerKey
+  stdout: {equals: "ignore\n"}
 ```
 
-Then author the verb in a plan:
+- A text, a number and a boolean stand in `stdout` as they are, with a line break after them. An array or
+  another container stands there as `dbus-send` prints it.
+- The check starts no service. For a service that the bus could start, but that does not run, `property` sees the
+  same as `name`: exit status 1, and `no program owns …` in `stderr`.
+- A bus that cannot be reached and a property that does not exist end with exit status 1 as well, and `stderr`
+  says why. So a check that nobody owns a name compares `stderr` too, as above. `retry` waits for the bus.
+- The verb calls no other method and sends nothing: to show a notification or to change a setting is not a
+  check. Write it as the command of a `run:` step.
+- The place the check runs in needs `dbus-send`, which Arch, Debian, Fedora and Ubuntu install with the bus.
+  The session bus is the one that `DBUS_SESSION_BUS_ADDRESS` names there.
 
-```yaml
-- check: the session bus is reachable and lists its services
-  dbus: list
-  context: [runtime]
-```
+Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-dbus/plugin-dbus/
 
-## Layout
+## OpenCharly
 
-- `candy/plugin-dbus/` — the plugin module: `plugin.go` (the provider +
-  `NewProvider()` / `NewMeta()`), `provider.go` (the `Invoke` verdict path),
-  `methods.go` (the gdbus dispatch), `schema/dbus.cue` (the self-contained
-  `#DbusInput`), `params/cue_types_gen.go`, `methods_test.go`,
-  `cmd/serve/main.go`.
-- `charly.yml` — the root project manifest (`discover: candy`, `plugin:`).
-- `.github/workflows/tag-on-merge.yml` — the CalVer tag at every merge commit.
+**The hive coding tool for you and your agents.**
 
-## Related
-
-- Owning skill: `/charly-check:dbus` — the `dbus:` verb reference. This candy
-  carries no `skill:` entity of its own; the gap is tracked in
-  [opencharly/opencharly#291](https://github.com/opencharly/opencharly/issues/291).
-- `/charly-check:check` — the declarative check-step surface the verb is
-  authored through.
-- [`opencharly/charly`](https://github.com/opencharly/charly) — the charly CLI.
+- Documentation: https://opencharly.ai
+- Development happens in the [opencharly/opencharly](https://github.com/opencharly/opencharly) umbrella: its README is the development setup, its `AGENTS.md` is the rulebook.
+- Issues: file them in this repository, through the org issue form.
