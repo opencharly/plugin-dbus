@@ -23,3 +23,12 @@ func TestTheSchemaTakesOneOperation(t *testing.T) {
 		`{}`:                         false,
 	}})
 }
+
+func TestTheVerbNeedsExecAlone(t *testing.T) {
+	plugintest.Schema(t, map[string]map[string]bool{"#DbusAccess": {
+		`["exec"]`:         true,
+		`["exec", "copy"]`: false,
+		`["forward"]`:      false,
+		`[]`:               false,
+	}})
+}

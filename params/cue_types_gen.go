@@ -38,3 +38,7 @@ type DbusCheckProperty struct {
 
 	Name spec.Text `yaml:"name,omitempty" json:"name"`
 }
+
+// #DbusAccess — what the verb needs of the venue the check runs in: the bus is a socket there, so core runs a
+// command for it (D-SCH-10, D-VENUE-2).
+type DbusAccess []any /* CUE closed list */
