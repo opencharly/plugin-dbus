@@ -7,4 +7,34 @@ import (
 )
 
 // #DbusCheck — what a check writes under `dbus`: the operation `name` or `property`.
-type DbusCheck spec.DbusCheck
+type DbusCheck map[string]any
+
+type DbusCheckAlt struct {
+	Name struct {
+		Name DbusCheckName `yaml:"name,omitempty" json:"name"`
+	} `yaml:"name,omitempty" json:"name"`
+
+	Property struct {
+		Property DbusCheckProperty `yaml:"property,omitempty" json:"property"`
+	} `yaml:"property,omitempty" json:"property"`
+}
+
+// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it.
+type DbusCheckName struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Name spec.Text `yaml:"name,omitempty" json:"name,omitempty"`
+}
+
+// #DbusCheckProperty — one property of a service.
+type DbusCheckProperty struct {
+	Bus string `yaml:"bus,omitempty" json:"bus"`
+
+	Service spec.Text `yaml:"service,omitempty" json:"service"`
+
+	Path spec.AbsPath `yaml:"path,omitempty" json:"path"`
+
+	Interface spec.Text `yaml:"interface,omitempty" json:"interface"`
+
+	Name spec.Text `yaml:"name,omitempty" json:"name"`
+}

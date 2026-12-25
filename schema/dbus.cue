@@ -8,4 +8,18 @@ package schema
 import "github.com/opencharly/spec/schema"
 
 // #DbusCheck — what a check writes under `dbus`: the operation `name` or `property`.
-#DbusCheck: schema.#DbusCheck
+#DbusCheck: or([for _, a in #DbusCheckAlt {a}])
+#DbusCheckAlt: {
+	name:     {name!: #DbusCheckName}
+	property: {property!: #DbusCheckProperty}
+}
+
+// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it.
+#DbusCheckName: {bus: *"session" | or(_busWord), name?: schema.#Text}
+
+// #DbusCheckProperty — one property of a service.
+#DbusCheckProperty: {bus: *"session" | or(_busWord), service!: schema.#Text, path!: schema.#AbsPath, interface!: schema.#Text, name!: schema.#Text}
+
+// The bus of the user's session, or the one of the machine.
+_bus:     {session: {}, system: {}}
+_busWord: [for w, _ in _bus {w}]

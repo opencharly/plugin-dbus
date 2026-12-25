@@ -31,14 +31,14 @@ func observe(ctx context.Context, check *sdk.VerbCheck, in params.DbusCheck) (sp
 	for operation, input := range in {
 		switch operation {
 		case "name":
-			return with(input, func(in spec.DbusCheckName) (spec.CheckOutput, error) {
+			return with(input, func(in params.DbusCheckName) (spec.CheckOutput, error) {
 				if in.Name == "" {
 					return list(ctx, check, in.Bus)
 				}
 				return owned(ctx, check, in.Bus, in.Name)
 			})
 		case "property":
-			return with(input, func(in spec.DbusCheckProperty) (spec.CheckOutput, error) {
+			return with(input, func(in params.DbusCheckProperty) (spec.CheckOutput, error) {
 				return property(ctx, check, in)
 			})
 		}
@@ -46,7 +46,7 @@ func observe(ctx context.Context, check *sdk.VerbCheck, in params.DbusCheck) (sp
 	return spec.CheckOutput{}, callerror.Errorf("invalid", "dbus takes the operation name or property")
 }
 
-// with reads the input of an operation as the type the contract generates for it.
+// with reads the input of an operation as the type generated for it.
 func with[T any](input any, run func(T) (spec.CheckOutput, error)) (spec.CheckOutput, error) {
 	var in T
 	raw, err := json.Marshal(input)
@@ -90,7 +90,7 @@ func owned(ctx context.Context, check *sdk.VerbCheck, bus string, name spec.Text
 }
 
 // property puts the value of one property in stdout.
-func property(ctx context.Context, check *sdk.VerbCheck, in spec.DbusCheckProperty) (spec.CheckOutput, error) {
+func property(ctx context.Context, check *sdk.VerbCheck, in params.DbusCheckProperty) (spec.CheckOutput, error) {
 	out, err := owned(ctx, check, in.Bus, in.Service)
 	if err != nil || out.ExitStatus != 0 {
 		return out, err
