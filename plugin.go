@@ -72,27 +72,40 @@ func list(ctx context.Context, check *sdk.VerbCheck, bus string) (spec.CheckOutp
 	return out, err
 }
 
-// owned says whether a program owns the name: exit status 0 and the name, or 1. Asking the bus starts
-// no program, where a call to the name itself would start the one its service file describes (D-VERB-1).
+// owned says whether a program owns the name: exit status 0 and the name, or 1.
 func owned(ctx context.Context, check *sdk.VerbCheck, bus string, name spec.Text) (spec.CheckOutput, error) {
-	out, err := call(ctx, check, bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.NameHasOwner", name)
-	if err != nil || out.ExitStatus != 0 {
+	out, err := owner(ctx, check, bus, name)
+	if err == nil && out.ExitStatus == 0 {
+		out.Stdout = string(name) + "\n"
+	}
+	return out, err
+}
+
+// owner puts in stdout the unique name of the program that owns the name, or has exit status 1 when none does.
+// Asking the bus starts no program (D-VERB-1).
+func owner(ctx context.Context, check *sdk.VerbCheck, bus string, name spec.Text) (spec.CheckOutput, error) {
+	out, err := call(ctx, check, bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.GetNameOwner", name)
+	if err != nil {
 		return out, err
 	}
-	if !strings.HasSuffix(strings.TrimSpace(out.Stdout), "boolean true") {
-		return spec.CheckOutput{ExitStatus: 1, Stderr: fmt.Sprintf("no program owns %s on the %s bus\n", name, bus)}, nil
+	if strings.HasPrefix(out.Stderr, "Error org.freedesktop.DBus.Error.NameHasNoOwner:") {
+		out.Stderr = fmt.Sprintf("no program owns %s on the %s bus\n", name, bus)
 	}
-	out.Stdout = string(name) + "\n"
+	if unique := stringLine.FindStringSubmatch(out.Stdout); unique != nil {
+		out.Stdout = unique[1]
+	}
 	return out, nil
 }
 
-// property puts the value of one property in stdout.
+// property puts the value of one property in stdout. It calls the program that owns the service's name by its
+// unique name. The bus starts no program for that one, also when the service has just ended, and would for the
+// service's own (D-VERB-1).
 func property(ctx context.Context, check *sdk.VerbCheck, in params.DbusCheckProperty) (spec.CheckOutput, error) {
-	out, err := owned(ctx, check, in.Bus, in.Service)
+	out, err := owner(ctx, check, in.Bus, in.Service)
 	if err != nil || out.ExitStatus != 0 {
 		return out, err
 	}
-	out, err = call(ctx, check, in.Bus, in.Service, in.Path, "org.freedesktop.DBus.Properties.Get", in.Interface, in.Name)
+	out, err = call(ctx, check, in.Bus, spec.Text(out.Stdout), in.Path, "org.freedesktop.DBus.Properties.Get", in.Interface, in.Name)
 	if err == nil && out.ExitStatus == 0 {
 		out.Stdout = value(out.Stdout) + "\n"
 	}

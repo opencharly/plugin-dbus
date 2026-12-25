@@ -14,9 +14,11 @@
 ## A check starts no service
 
 *Enforces: C3 (D-VERB-1).* **When:** you add a call to a service on the bus. **Do:** ask the bus first
-whether a program owns the name (`owned` in `plugin.go`), because a call to a name that nobody owns makes the bus start
-the service that is registered for it. **Done when:** the new call has a case like the one of `org.charly.Probe`
-in `TestPropertyObservesAValue`, a service that the bus could start, and the case shows that it stays off.
+which program owns the name (`owner` in `plugin.go`), and call that program by its unique name. A call to the name of
+the service makes the bus start it when nobody owns the name, and it can end between two calls. **Done when:** the new
+call has the cases of `org.charly.Probe`, a service that the bus could start: one where it never ran, as in
+`TestPropertyObservesAValue`, and one where it ends in between, as in `TestAServiceThatEndsDuringTheCheckStaysOff`.
+Both show that it stays off.
 
 ## The bus is reached through core
 
@@ -24,7 +26,7 @@ in `TestPropertyObservesAValue`, a service that the bus could start, and the cas
 the bus is a local socket of the place the check runs in, and the plugin is not in that place. Use only
 `dbus-send`; `gdbus` and `busctl` are missing on some distros that have a bus. Run it without `DISPLAY`, or it
 starts a bus of its own on some of them.
-**Done when:** `go test ./...` passes on a host with `dbus-daemon`, and skips no test there.
+**Done when:** `go test ./...` passes on a host with `dbus-daemon` and `dbus-test-tool`, and skips no test there.
 
 ## The gate
 
