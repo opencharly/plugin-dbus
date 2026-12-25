@@ -21,5 +21,5 @@ import "github.com/opencharly/spec/schema"
 #DbusCheckProperty: {bus: *"session" | or(_busWord), service!: schema.#Text, path!: schema.#AbsPath, interface!: schema.#Text, name!: schema.#Text}
 
 // The bus of the user's session, or the one of the machine.
-_bus:     {session: {}, system: {}}
+_bus:     {session: {}, system: {}} @vocab(dbus)
 _busWord: [for w, _ in _bus {w}]

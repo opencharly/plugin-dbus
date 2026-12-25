@@ -128,13 +128,21 @@ func TestThePluginAnswersAnErrorWhenNothingRan(t *testing.T) {
 	}
 }
 
-// TestValue holds what dbus-send 1.16 prints for properties of logind and systemd.
+// TestValue holds what the tools of dbus 1.16 print: dbus-send for properties of logind and systemd, and
+// dbus-monitor for the types that neither has, sent with busctl.
 func TestValue(t *testing.T) {
 	const reply = "method return time=1.2 sender=:1.4 -> destination=:1.9 serial=3 reply_serial=2\n   variant       "
 	for printed, want := range map[string]string{
 		"uint64 2\n":                  "2",
 		"double 1\n":                  "1",
 		"boolean false\n":             "false",
+		"byte 5\n":                    "5",
+		"int16 -3\n":                  "-3",
+		"uint16 3\n":                  "3",
+		"int32 -3\n":                  "-3",
+		"uint32 0\n":                  "0",
+		"int64 -3\n":                  "-3",
+		"signature \"as\"\n":          "as",
 		"string \"ignore\"\n":         "ignore",
 		"string \"\"\n":               "",
 		"string \" a \"b\" \n c \"\n": " a \"b\" \n c ",
