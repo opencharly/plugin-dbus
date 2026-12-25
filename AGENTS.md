@@ -22,7 +22,8 @@ in `TestPropertyObservesAValue`, a service that the bus could start, and the cas
 
 *Enforces: C3 (D-VENUE-5).* **When:** you change how the plugin talks to a bus. **Do:** ask core for `exec`:
 the bus is a local socket of the place the check runs in, and the plugin is not in that place. Use only
-`dbus-send`, which each distro installs with its bus; `gdbus` and `busctl` are missing on some.
+`dbus-send`; `gdbus` and `busctl` are missing on some distros that have a bus. Run it without `DISPLAY`, or it
+starts a bus of its own on some of them.
 **Done when:** `go test ./...` passes on a host with `dbus-daemon`, and skips no test there.
 
 ## The gate

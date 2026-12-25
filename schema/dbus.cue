@@ -18,12 +18,13 @@ import "github.com/opencharly/spec/schema"
 // command for it (D-SCH-10, D-VENUE-2).
 #DbusAccess: ["exec"]
 
-// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it.
+// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it. The bus is the one
+// of the session unless the check says otherwise (D-LAW-5).
 #DbusCheckName: {bus: *"session" | or(_busWord), name?: schema.#Text}
 
-// #DbusCheckProperty — one property of a service.
+// #DbusCheckProperty — one property of a service, on the bus of the session unless the check says otherwise (D-LAW-5).
 #DbusCheckProperty: {bus: *"session" | or(_busWord), service!: schema.#Text, path!: schema.#AbsPath, interface!: schema.#Text, name!: schema.#Text}
 
-// The bus of the user's session, the default, or the one of the machine (D-LAW-5).
+// The bus of the user's session, or the one of the machine.
 _bus:     {session: {}, system: {}} @vocab(dbus)
 _busWord: [for w, _ in _bus {w}]

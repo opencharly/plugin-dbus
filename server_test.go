@@ -80,7 +80,7 @@ func propertyOf(on, service, path, name string) object {
 func TestPropertyObservesAValue(t *testing.T) {
 	plugin, started := start(t)
 	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", bus, "/org/freedesktop/DBus", "Interfaces"), nil)
-	if failed != "" || seen.ExitStatus != 0 || !strings.HasPrefix(seen.Stdout, "array [") || !strings.Contains(seen.Stdout, `string "org.freedesktop.DBus.Monitoring"`) {
+	if failed != "" || seen.ExitStatus != 0 || !strings.HasPrefix(seen.Stdout, "array [") || !strings.HasSuffix(seen.Stdout, "]\n") || !strings.Contains(seen.Stdout, `string "org.freedesktop.DBus.Monitoring"`) {
 		t.Errorf("observed %+v, error %q; want the array of interfaces", seen, failed)
 	}
 
@@ -132,6 +132,10 @@ func TestThePluginAnswersAnErrorWhenNothingRan(t *testing.T) {
 	name := object{"name": object{"bus": "session"}}
 	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", name, nil); !strings.HasPrefix(failed, "denied: ") {
 		t.Errorf("without exec: observed %+v, error %q", seen, failed)
+	}
+	// With DISPLAY, dbus-send of Debian and Ubuntu starts a session bus where there is none (D-VERB-1).
+	if asked := venue.Asked(); len(asked) != 1 || !strings.HasPrefix(string(asked[0].Command[2]), "'env' '-u' 'DISPLAY' 'dbus-send' ") {
+		t.Errorf("core was asked for %+v, want dbus-send without DISPLAY", asked)
 	}
 	if seen, failed := plugintest.Check(t.Context(), t, plugin, "other", name, nil); !strings.HasPrefix(failed, "invalid: ") {
 		t.Errorf("a call for another verb was served: %+v, error %q", seen, failed)

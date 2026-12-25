@@ -19,14 +19,15 @@ type DbusCheckAlt struct {
 	} `yaml:"property,omitempty" json:"property"`
 }
 
-// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it.
+// #DbusCheckName — without a `name` the names on the bus; with one, whether a program owns it. The bus is the one
+// of the session unless the check says otherwise (D-LAW-5).
 type DbusCheckName struct {
 	Bus string `yaml:"bus,omitempty" json:"bus"`
 
 	Name spec.Text `yaml:"name,omitempty" json:"name,omitempty"`
 }
 
-// #DbusCheckProperty — one property of a service.
+// #DbusCheckProperty — one property of a service, on the bus of the session unless the check says otherwise (D-LAW-5).
 type DbusCheckProperty struct {
 	Bus string `yaml:"bus,omitempty" json:"bus"`
 

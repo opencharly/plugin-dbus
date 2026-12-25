@@ -116,13 +116,17 @@ func value(reply string) string {
 	return v
 }
 
-// call asks core to run dbus-send, which every distro ships with its bus, where the check runs
-// (D-VENUE-5). A bus that cannot be reached and an error of the service are results.
+// call asks core to run dbus-send where the check runs (D-VENUE-5). A bus that cannot be reached and an error
+// of the service are results. Without a bus, dbus-send of some distros starts one of its own when DISPLAY is
+// set, and would then report from that one, so it runs without the variable (D-VERB-1).
 func call(ctx context.Context, check *sdk.VerbCheck, bus string, service spec.Text, path spec.AbsPath, method string, args ...spec.Text) (spec.CheckOutput, error) {
-	script := "dbus-send --" + bus + " --print-reply --dest=" + shellquote.ShellQuote(string(service)) + " " + shellquote.ShellQuote(string(path)) + " " + method
+	words := []string{"env", "-u", "DISPLAY", "dbus-send", "--" + bus, "--print-reply", "--dest=" + string(service), string(path), method}
 	for _, arg := range args {
-		script += " " + shellquote.ShellQuote("string:"+string(arg))
+		words = append(words, "string:"+string(arg))
 	}
-	stdout, stderr, exit, err := check.Run(ctx, script)
+	for i, word := range words {
+		words[i] = shellquote.ShellQuote(word)
+	}
+	stdout, stderr, exit, err := check.Run(ctx, strings.Join(words, " "))
 	return spec.CheckOutput{ExitStatus: exit, Stdout: stdout, Stderr: stderr}, err
 }

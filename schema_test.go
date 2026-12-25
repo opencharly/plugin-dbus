@@ -1,9 +1,14 @@
 package dbus
 
 import (
+	"os"
 	"testing"
 
+	"cuelang.org/go/cue"
+	"cuelang.org/go/cue/cuecontext"
+
 	"github.com/opencharly/sdk/plugintest"
+	"github.com/opencharly/spec/schemacompose"
 )
 
 func TestTheSchemaTakesOneOperation(t *testing.T) {
@@ -14,7 +19,8 @@ func TestTheSchemaTakesOneOperation(t *testing.T) {
 		`{property: {service: "org.a", path: "a", interface: "org.a.B", name: "C"}}`:           false,
 		`{property: {service: "org.a", path: "/", interface: "org.a.B"}}`:                      false,
 		`{name: {}, property: {service: "org.a", path: "/", interface: "org.a.B", name: "C"}}`: false,
-		`{name: {bus: "user"}}`:      false,
+		`{name: {bus: "user"}}`: false,
+		`{property: {bus: "user", service: "org.a", path: "/", interface: "org.a.B", name: "C"}}`: false,
 		`{name: {}, phase: "ready"}`: false,
 		`{method: "list"}`:           false,
 		`{notify: {text: "hello"}}`:  false,
@@ -22,6 +28,23 @@ func TestTheSchemaTakesOneOperation(t *testing.T) {
 		`"list"`:                     false,
 		`{}`:                         false,
 	}})
+}
+
+func TestACheckThatNamesNoBusGetsTheSession(t *testing.T) {
+	ctx := cuecontext.New()
+	module, err := schemacompose.ServedSchema(ctx, os.DirFS("."), "schema")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for operation, input := range map[string]string{
+		"name":     `{name: {}}`,
+		"property": `{property: {service: "org.a", path: "/", interface: "org.a.B", name: "C"}}`,
+	} {
+		check := module.LookupPath(cue.ParsePath("#DbusCheck")).Unify(ctx.CompileString(input))
+		if on, err := check.LookupPath(cue.ParsePath(operation + ".bus")).String(); err != nil || on != "session" {
+			t.Errorf("%s: the bus is %q, %v; want session", operation, on, err)
+		}
+	}
 }
 
 func TestTheVerbNeedsExecAlone(t *testing.T) {

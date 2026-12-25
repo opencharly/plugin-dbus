@@ -10,7 +10,7 @@ bus, or one property of a service. Core compares what it saw with what the check
 | Operation | What the check sees |
 |---|---|
 | `name` without a `name` | the names on the bus in `stdout`, one per line |
-| `name` with a `name` | exit status 0 when a program owns that name, 1 when none does |
+| `name` with a `name` | exit status 0 and the name in `stdout` when a program owns it, 1 when none does |
 | `property` | the value of the property in `stdout` |
 
 Both take `bus`: `session`, the default, or `system`. A check that names no `exit_status` expects 0.
@@ -52,8 +52,11 @@ The verb is built into charly, so a check in a candy or a deployment names only 
   says why. So a check that nobody owns a name compares `stderr` too, as above. `retry` waits for the bus.
 - The verb calls no other method and sends nothing: to show a notification or to change a setting is not a
   check. Write it as the command of a `run:` step.
-- The place the check runs in needs `dbus-send`, which Arch, Debian, Fedora and Ubuntu install with the bus.
-  The session bus is the one that `DBUS_SESSION_BUS_ADDRESS` names there.
+- The place the check runs in needs `dbus-send`, or the check ends with exit status 127. Arch, Debian and Ubuntu
+  have it in the package `dbus` or one that this installs, Fedora in `dbus-tools`.
+- The session bus is the one that `DBUS_SESSION_BUS_ADDRESS` names there, or without it the socket `bus` in
+  `$XDG_RUNTIME_DIR`. The check starts no bus.
+- `dbus-send` waits at most 25 seconds for a reply of the service, also when the `timeout` of the check is longer.
 
 Full reference: https://opencharly.ai/reference/plugin/github-com-opencharly-plugin-dbus/plugin-dbus/
 
