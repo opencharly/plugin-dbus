@@ -2,6 +2,7 @@ package dbus
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -100,6 +101,48 @@ func TestPropertyObservesAValue(t *testing.T) {
 	if failed != "" || seen.ExitStatus != 1 || !strings.HasPrefix(seen.Stderr, "no program owns org.charly.Probe") {
 		t.Errorf("observed %+v, error %q; want exit status 1", seen, failed)
 	}
+	if _, err := os.Stat(started); !os.IsNotExist(err) {
+		t.Errorf("the check started the service: %v", err)
+	}
+}
+
+// TestAServiceThatEndsDuringTheCheckStaysOff: the service ends after the first call of the check, and the bus
+// could start it for the second.
+func TestAServiceThatEndsDuringTheCheckStaysOff(t *testing.T) {
+	plugin, started := start(t)
+	tool, err := exec.LookPath("dbus-test-tool")
+	if err != nil {
+		t.Skip("this host has no dbus-test-tool to be a service: ", err)
+	}
+	send, err := exec.LookPath("dbus-send")
+	if err != nil {
+		t.Fatal(err)
+	}
+	service := exec.Command(tool, "black-hole", "--name=org.charly.Probe")
+	if err := service.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		_ = service.Wait() // the check ends it, below
+	}()
+	runs := send + " --session --print-reply --dest=" + bus + " /org/freedesktop/DBus " + bus + ".NameHasOwner string:org.charly.Probe | grep -q "
+	if out, err := exec.Command("timeout", "20", "sh", "-c", "until "+runs+"true; do :; done").CombinedOutput(); err != nil {
+		t.Fatalf("the service does not run: %v: %s", err, out)
+	}
+	// The first dbus-send of the check leaves a bus without the service.
+	dir := t.TempDir()
+	script := "#!/bin/sh\n" + send + ` "$@"; status=$?` + fmt.Sprintf("\nkill %d 2>/dev/null\nuntil %sfalse; do :; done\nexit $status\n", service.Process.Pid, runs)
+	if err := os.WriteFile(filepath.Join(dir, "dbus-send"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+string(filepath.ListSeparator)+os.Getenv("PATH"))
+	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", "org.charly.Probe", "/", "Any"), nil)
+	if failed != "" || seen.ExitStatus != 1 || seen.Stdout != "" || !strings.Contains(seen.Stderr, "ServiceUnknown") {
+		t.Errorf("observed %+v, error %q; want exit status 1 and that the program is gone", seen, failed)
+	}
+	<-ended
 	if _, err := os.Stat(started); !os.IsNotExist(err) {
 		t.Errorf("the check started the service: %v", err)
 	}
