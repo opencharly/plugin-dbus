@@ -6,7 +6,7 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
-// #DbusCheck — what a check writes under `dbus`: the operation `name` or `property`.
+// #DbusCheck — what a check writes under `dbus`: one operation, `name` or `property` (D-VERB-4).
 type DbusCheck map[string]any
 
 type DbusCheckAlt struct {

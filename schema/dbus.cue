@@ -7,7 +7,7 @@ package schema
 
 import "github.com/opencharly/spec/schema"
 
-// #DbusCheck — what a check writes under `dbus`: the operation `name` or `property`.
+// #DbusCheck — what a check writes under `dbus`: one operation, `name` or `property` (D-VERB-4).
 #DbusCheck: or([for _, a in #DbusCheckAlt {a}])
 #DbusCheckAlt: {
 	name:     {name!: #DbusCheckName}

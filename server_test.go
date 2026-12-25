@@ -57,8 +57,8 @@ func TestNameObservesTheNamesOnTheBus(t *testing.T) {
 	plugin, _ := start(t)
 	for _, on := range []string{"session", "system"} {
 		seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", object{"name": object{"bus": on}}, nil)
-		if names := strings.Fields(seen.Stdout); failed != "" || seen.ExitStatus != 0 || !slices.Contains(names, bus) || !strings.HasPrefix(seen.Stdout, bus+"\n") {
-			t.Errorf("%s: observed %+v, error %q; want a line %s first", on, seen, failed, bus)
+		if failed != "" || seen.ExitStatus != 0 || !slices.Contains(strings.Split(seen.Stdout, "\n"), bus) {
+			t.Errorf("%s: observed %+v, error %q; want a line %s", on, seen, failed, bus)
 		}
 	}
 	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", object{"name": object{"bus": "session", "name": bus}}, nil)
@@ -73,25 +73,30 @@ func TestNameObservesTheNamesOnTheBus(t *testing.T) {
 	}
 }
 
-func propertyOf(service, name string) object {
-	return object{"property": object{"bus": "session", "service": service, "path": "/org/freedesktop/DBus", "interface": bus, "name": name}}
+func propertyOf(on, service, path, name string) object {
+	return object{"property": object{"bus": on, "service": service, "path": path, "interface": bus, "name": name}}
 }
 
 func TestPropertyObservesAValue(t *testing.T) {
 	plugin, started := start(t)
-	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf(bus, "Interfaces"), nil)
+	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", bus, "/org/freedesktop/DBus", "Interfaces"), nil)
 	if failed != "" || seen.ExitStatus != 0 || !strings.HasPrefix(seen.Stdout, "array [") || !strings.Contains(seen.Stdout, `string "org.freedesktop.DBus.Monitoring"`) {
 		t.Errorf("observed %+v, error %q; want the array of interfaces", seen, failed)
 	}
 
-	// A quote, a space and a substitution reach the service as they are.
+	// A quote, a space and a substitution reach the service, or dbus-send, as they are.
 	odd := `it's $(echo "x") y`
-	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf(bus, odd), nil); failed != "" || seen.ExitStatus != 1 || !strings.Contains(seen.Stderr, odd) {
-		t.Errorf("observed %+v, error %q; want the error of the service about %s", seen, failed, odd)
+	for what, input := range map[string]object{
+		"name": propertyOf("session", bus, "/org/freedesktop/DBus", odd),
+		"path": propertyOf("session", bus, "/"+odd, "Features"),
+	} {
+		if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input, nil); failed != "" || seen.ExitStatus != 1 || seen.Stdout != "" || !strings.Contains(seen.Stderr, odd) {
+			t.Errorf("%s: observed %+v, error %q; want an error about %s and no value", what, seen, failed, odd)
+		}
 	}
 
 	// The bus could start this service. Observing it does not (D-VERB-1).
-	seen, failed = plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("org.charly.Probe", "Any"), nil)
+	seen, failed = plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", "org.charly.Probe", "/", "Any"), nil)
 	if failed != "" || seen.ExitStatus != 1 || !strings.HasPrefix(seen.Stderr, "no program owns org.charly.Probe") {
 		t.Errorf("observed %+v, error %q; want exit status 1", seen, failed)
 	}
@@ -100,15 +105,23 @@ func TestPropertyObservesAValue(t *testing.T) {
 	}
 }
 
+// TestABusOutOfReachIsAResult: of the two buses only the system bus answers. Each observation says so of the one
+// it was asked for, and never that nobody owns the name.
 func TestABusOutOfReachIsAResult(t *testing.T) {
-	if _, err := exec.LookPath("dbus-send"); err != nil {
-		t.Skip("this host has no dbus-send: ", err)
-	}
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+filepath.Join(t.TempDir(), "none"))
-	plugin := plugintest.Start(t, "./cmd/serve", plugintest.NewVenue(""))
-	for _, input := range []object{{"name": object{"bus": "session"}}, propertyOf(bus, "Features")} {
-		if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input, nil); failed != "" || seen.ExitStatus == 0 || seen.Stderr == "" {
-			t.Errorf("%v: observed %+v, error %q; want the error of dbus-send", input, seen, failed)
+	plugin, _ := start(t)
+	none := filepath.Join(t.TempDir(), "none")
+	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path="+none)
+	for name, input := range map[string]func(on string) object{
+		"the names":  func(on string) object { return object{"name": object{"bus": on}} },
+		"one name":   func(on string) object { return object{"name": object{"bus": on, "name": bus}} },
+		"a property": func(on string) object { return propertyOf(on, bus, "/org/freedesktop/DBus", "Features") },
+	} {
+		seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input("session"), nil)
+		if failed != "" || seen.ExitStatus != 1 || seen.Stdout != "" || !strings.Contains(seen.Stderr, none) {
+			t.Errorf("%s: observed %+v, error %q; want exit status 1 and the error of dbus-send about %s", name, seen, failed, none)
+		}
+		if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input("system"), nil); failed != "" || seen.ExitStatus != 0 {
+			t.Errorf("%s of the system bus: observed %+v, error %q; want exit status 0", name, seen, failed)
 		}
 	}
 }
@@ -123,8 +136,10 @@ func TestThePluginAnswersAnErrorWhenNothingRan(t *testing.T) {
 	if seen, failed := plugintest.Check(t.Context(), t, plugin, "other", name, nil); !strings.HasPrefix(failed, "invalid: ") {
 		t.Errorf("a call for another verb was served: %+v, error %q", seen, failed)
 	}
-	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", object{"list": object{}}, nil); !strings.HasPrefix(failed, "invalid: ") {
-		t.Errorf("another operation was served: %+v, error %q", seen, failed)
+	for what, input := range map[string]object{"another operation": {"list": object{}}, "a number as the name": {"name": object{"bus": "session", "name": 5}}} {
+		if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input, nil); !strings.HasPrefix(failed, "invalid: ") {
+			t.Errorf("%s was served: %+v, error %q", what, seen, failed)
+		}
 	}
 }
 

@@ -64,15 +64,12 @@ var stringLine = regexp.MustCompile(`(?m)^ +string "(.*)"$`)
 // list puts the names on the bus in stdout, one per line.
 func list(ctx context.Context, check *sdk.VerbCheck, bus string) (spec.CheckOutput, error) {
 	out, err := call(ctx, check, bus, "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus.ListNames")
-	if err != nil || out.ExitStatus != 0 {
-		return out, err
-	}
 	var names strings.Builder
 	for _, name := range stringLine.FindAllStringSubmatch(out.Stdout, -1) {
 		names.WriteString(name[1] + "\n")
 	}
 	out.Stdout = names.String()
-	return out, nil
+	return out, err
 }
 
 // owned says whether a program owns the name: exit status 0 and the name, or 1. Asking the bus starts
@@ -110,7 +107,7 @@ func value(reply string) string {
 	kind, scalar, _ := strings.Cut(v, " ")
 	switch kind {
 	case "string", "signature":
-		return strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(scalar), `"`), `"`)
+		return strings.TrimSuffix(strings.TrimPrefix(scalar, `"`), `"`)
 	case "object":
 		return strings.TrimSuffix(strings.TrimPrefix(scalar, `path "`), `"`)
 	case "boolean", "byte", "int16", "uint16", "int32", "uint32", "int64", "uint64", "double":
