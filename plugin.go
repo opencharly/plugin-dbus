@@ -9,6 +9,7 @@ package dbus
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"regexp"
@@ -22,9 +23,12 @@ import (
 	"github.com/opencharly/spec/spec"
 )
 
+//go:embed cue.mod schema
+var schema embed.FS
+
 // NewServer is the plugin's method-table server.
 func NewServer() pb.CharlyServer {
-	return sdk.NewVerbServer("github.com/opencharly/plugin-dbus", "dbus", observe)
+	return sdk.NewVerbServer("github.com/opencharly/plugin-dbus", schema, "schema", "dbus", observe)
 }
 
 func observe(ctx context.Context, check *sdk.VerbCheck, in params.DbusCheck) (spec.CheckOutput, error) {
