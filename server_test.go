@@ -62,6 +62,9 @@ func TestNameObservesTheNamesOnTheBus(t *testing.T) {
 			t.Errorf("%s: observed %+v, error %q; want a line %s", on, seen, failed, bus)
 		}
 	}
+	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", object{"name": object{}}, nil); failed != "" || !strings.Contains(seen.Stdout, bus+"\n") {
+		t.Errorf("without a bus: observed %+v, error %q; want the names of the session", seen, failed)
+	}
 	seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", object{"name": object{"bus": "session", "name": bus}}, nil)
 	if failed != "" || seen.ExitStatus != 0 || seen.Stdout != bus+"\n" {
 		t.Errorf("observed %+v, error %q; want exit status 0 and the name", seen, failed)
@@ -85,15 +88,16 @@ func TestPropertyObservesAValue(t *testing.T) {
 		t.Errorf("observed %+v, error %q; want the array of interfaces", seen, failed)
 	}
 
-	// A quote, a space and a substitution reach the service, or dbus-send, as they are.
+	// A quote, a space and a substitution reach the service as they are. A path takes no substitution (#AbsPath): the check ends before
+	// a program runs.
 	odd := `it's $(echo "x") y`
-	for what, input := range map[string]object{
-		"name": propertyOf("session", bus, "/org/freedesktop/DBus", odd),
-		"path": propertyOf("session", bus, "/"+odd, "Features"),
-	} {
-		if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", input, nil); failed != "" || seen.ExitStatus != 1 || seen.Stdout != "" || !strings.Contains(seen.Stderr, odd) {
-			t.Errorf("%s: observed %+v, error %q; want an error about %s and no value", what, seen, failed, odd)
-		}
+	seen, failed = plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", bus, "/org/freedesktop/DBus", odd), nil)
+	if failed != "" || seen.ExitStatus != 1 || seen.Stdout != "" || !strings.Contains(seen.Stderr, odd) {
+		t.Errorf("observed %+v, error %q; want an error about %s and no value", seen, failed, odd)
+	}
+	seen, failed = plugintest.Check(t.Context(), t, plugin, "dbus", propertyOf("session", bus, "/"+odd, "Features"), nil)
+	if !strings.HasPrefix(failed, "invalid: ") || !strings.Contains(failed, "#DbusCheck: property.path") || seen.Stderr != "" {
+		t.Errorf("observed %+v, error %q; want that the path is refused", seen, failed)
 	}
 
 	// The bus could start this service. Observing it does not (D-VERB-1).
