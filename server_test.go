@@ -177,7 +177,7 @@ func TestThePluginAnswersAnErrorWhenNothingRan(t *testing.T) {
 	venue := plugintest.NewVenue("venue shell does not serve exec")
 	plugin := plugintest.Start(t, "./cmd/serve", venue)
 	name := object{"name": object{"bus": "session"}}
-	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", name, nil); !strings.HasPrefix(failed, "denied: ") {
+	if seen, failed := plugintest.Check(t.Context(), t, plugin, "dbus", name, nil); !strings.HasPrefix(failed, "invalid: ") {
 		t.Errorf("without exec: observed %+v, error %q", seen, failed)
 	}
 	// With DISPLAY, dbus-send of Debian and Ubuntu starts a session bus where there is none (D-VERB-1).
